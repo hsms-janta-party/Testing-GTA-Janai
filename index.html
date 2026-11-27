@@ -113,7 +113,7 @@ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 float rip(vec2 p){float s=0.;for(int i=0;i<8;i++){vec4 r=uR[i];float a=t-r.z;if(r.w>0.&&a>0.&&a<7.){float d=length(p-r.xy),w=d-a*3.2;s+=r.w*exp(-w*w*.35)*exp(-a*.55)*sin(w*3.)/(1.+d*.15);}}return s;}
 float hf(vec2 p){vec2 fl=vec2(0.,t*.35);float s=0.;s+=n(p*.35-vec2(t*.5,t*.1)-fl)*.9;s+=n(p*.8-vec2(t*.9,-t*.2)-fl)*.5;s+=n(p*1.9-vec2(t*1.6,t*.3))*.25;s+=n(p*4.-vec2(t*2.5,-t*.5))*.12;return s+rip(p)*.9;}
-float dcan(vec2 q){q/=4.;float a=min(min(q.x+125.,-93.-q.x),min(-3.3-q.y,q.y+346.)),b=min(min(q.x+125.,-97.-q.x),min(q.y-10.5,346.-q.y));float d=max(a,b);return d<0.?99.:d;}
+float dcan(vec2 q){q/=4.;float a=min(min(q.x+125.,-93.-q.x),min(-3.3-q.y,q.y+346.)),b=min(min(q.x+125.,-97.-q.x),min(q.y-10.5,346.-q.y));float c2=min(min(-88.-q.x,q.x+97.),min(q.y-10.5,44.2-q.y));float d=max(max(a,b),c2);return d<0.?99.:d;}
 void main(){vec2 p=vW.xz;float e=.12,c=hf(p);
 vec3 N=normalize(vec3(-(hf(p+vec2(e,0.))-c)/e*.4,1.,-(hf(p+vec2(0.,e))-c)/e*.4));
 vec3 V=normalize(cameraPosition-vW),L=normalize(uL),R=reflect(-V,N);
@@ -131,7 +131,7 @@ gl_FragColor=vec4(pow(col,vec3(.8)),mix(.62,.95,smoothstep(0.,3.5,d)));}`});
 // ---------- canal layout (water level and bed are now 2x lower) ----------
 const WY=-1.1,BD=-6.8,CE=346,XW=-125;
 const CA=[[XW,-3.3],[-93,-3.3],[-93,-CE],[XW,-CE]];
-const CB=[[XW,10.5],[-88,10.5],[-88,13],[-97,13],[-97,CE],[XW,CE]];
+const CB=[[XW,10.5],[-88,10.5],[-88,44.2],[-97,44.2],[-97,CE],[XW,CE]];
 const holePath=pts=>{const p=new THREE.Path();pts.forEach((q,i)=>i?p.lineTo(q[0],-q[1]):p.moveTo(q[0],-q[1]));p.lineTo(pts[0][0],-pts[0][1]);return p};
 // ---------- ground layers ----------
 const gm=TX(grassT,1,1);gm.map.repeat.set(160/700,160/700);
@@ -331,6 +331,7 @@ solid(-.2,1.4,-hw-.1,-hw+.1);mkVeh({name,ox,oz,G0,cols,cockpit:[dsh,sw],out:[.6,
 }
 [[-66,0xf4f4f4,'H.S SCHOOL VAN'],[-56,0xf2b800,'STAFF VAN'],[-46,0xf4f4f4,'MINI VAN']].forEach(v=>van(v[0],22,v[1],v[2]));
 })();
+
 // ---------- planting positions ----------
 const cones=[],T=(px,py)=>cones.push([X(px),Z(py)]);
 for(let x=255;x<=555;x+=30){T(x,220);if(x<375||x>450)T(x,470)}
@@ -557,13 +558,13 @@ st.frustumCulled=false;hd.frustumCulled=false;add(st);add(hd);
 const STEP=2.6,BAND=STEP*5,FP=[];
 const OUT=[[-75.5,-46.1],[83.6,-46.1],[83.6,9],[23.8,9],[23.8,11.1],[-24.5,11.1],[-24.5,46],[-86,46],[-86,11.1],[-126,11.1],[-126,-5],[-75.5,-5]];
 // walkable area: campus polygon + cement road strip + the sunken yellow road/big playground side (x from -345 to the cement road)
-const inside=(x,z)=>{if((x>-345&&x<XW-.5&&z>-330&&z<330)||(x>XW-.6&&x<-93&&z>-CE&&z<-3.3)||(x>XW-.6&&x<-97&&z>10.5&&z<CE)||(x>XW-13&&x<-125&&z>-3.2&&z<10.4)||(x>-97&&x<-85&&z>8.9&&z<46))return true;let c=false;for(let i=0,j=OUT.length-1;i<OUT.length;j=i++){const a=OUT[i],b=OUT[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-const OUTF=[[-75.5,-46.1],[83.6,-46.1],[83.6,9],[23.8,9],[23.8,11.1],[-24.5,11.1],[-24.5,46],[-86,46],[-86,11.1],[-88,11.1],[-88,13],[-97,13],[-97,CE],[XW,CE],[XW,-CE],[-93,-CE],[-93,-5],[-75.5,-5]];
+const inside=(x,z)=>{if((x>-345&&x<XW-.5&&z>-330&&z<330)||(x>XW-.6&&x<-93&&z>-CE&&z<-3.3)||(x>XW-.6&&x<-97&&z>10.5&&z<CE)||(x>XW-13&&x<-125&&z>-3.2&&z<10.4)||(x>-97&&x<-85&&z>8.9&&z<46)||(x>-98&&x<-20&&z>44&&z<134))return true;let c=false;for(let i=0,j=OUT.length-1;i<OUT.length;j=i++){const a=OUT[i],b=OUT[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+const OUTF=[[-75.5,-46.1],[83.6,-46.1],[83.6,9],[23.8,9],[23.8,11.1],[-24.5,11.1],[-24.5,46],[-86,46],[-86,11.1],[-88,11.1],[-88,44.2],[-97,44.2],[-97,CE],[XW,CE],[XW,-CE],[-93,-CE],[-93,-5],[-75.5,-5]];
 const fs=new THREE.Shape();fs.moveTo(-350,-350);fs.lineTo(350,-350);fs.lineTo(350,350);fs.lineTo(-350,350);fs.lineTo(-350,-350);
 fs.holes.push(holePath(OUTF));
 const floor=new THREE.Mesh(new THREE.ShapeGeometry(fs),M(0x2c4f20));floor.rotation.x=-PI/2;floor.position.y=.02;floor.receiveShadow=true;add(floor);
 const dpoly=(x,z)=>{let m=1e9;for(let i=0,j=OUT.length-1;i<OUT.length;j=i++){const a=OUT[i],b=OUT[j],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));m=Math.min(m,Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz))}return m};
-const skipF=(x,z)=>(x<-80&&z>-19&&z<26)||(x>XW-2&&x<-93)||(x>-100&&x<-23&&z>9&&z<51);const MAXN=Math.ceil(290*120/(STEP*STEP))+80,fo=new THREE.Object3D(),fc=new THREE.Color();const mt=mangoT.clone();mt.needsUpdate=true;mt.repeat.set(2,2);
+const skipF=(x,z)=>(x>-100&&x<-20&&z>44&&z<98)||(x<-80&&z>-19&&z<26)||(x>XW-2&&x<-93)||(x>-100&&x<-23&&z>9&&z<51);const MAXN=Math.ceil(290*120/(STEP*STEP))+80,fo=new THREE.Object3D(),fc=new THREE.Color();const mt=mangoT.clone();mt.needsUpdate=true;mt.repeat.set(2,2);
 const cr=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.2,2),new THREE.MeshStandardMaterial({map:mt,roughness:.95}),MAXN),tk=new THREE.InstancedMesh(trunkGeo(4,.35,.55,10,8),tnk,MAXN);
 let n=0;
 for(let gx=XW-BAND;gx<83.6+BAND;gx+=STEP)for(let gz=-46.1-BAND;gz<46+BAND;gz+=STEP){
@@ -616,15 +617,20 @@ mesh(new THREE.BoxGeometry(w,.1,d),bedMat(w,d),cx,BD,cz,false)}
 const SW=6;
 pool(XW,-93,-CE,-3.3);
 bank(XW,-3.3,-93,-3.3,0,-1,SW);bank(-93,-3.3,-93,-CE,-1,0,SW);bank(XW,-3.3,XW,-CE,1,0,SW);bank(XW,-CE,-93,-CE,0,1,SW);
-pool(XW,-97,10.5,CE);pool(-97,-88,10.5,13);
-bank(XW,10.5,-97,10.5,0,1,SW);bank(-97,10.5,-88,10.5,0,1,1.2);bank(-97,13,-88,13,0,-1,1.2);bank(-88,10.5,-88,13,-1,0,1.2);
-bank(-97,13,-97,CE,-1,0,SW);bank(XW,10.5,XW,CE,1,0,SW);bank(XW,CE,-97,CE,0,-1,SW);
+pool(XW,-97,10.5,CE);pool(-97,-88,10.5,44.2);
+// fill the small water notch beside the black house
+mesh(new THREE.BoxGeometry(3.4,-BD+.1,2.8),0xcfc9bd,-89.7,(BD+.1)/2,11.9);
+mesh(new THREE.BoxGeometry(.5,-BD+.1,30.9),0xcfc9bd,-87.7,(BD+.1)/2,28.75);
+bank(XW,10.5,-97,10.5,0,1,SW);
+bank(-97,10.5,-88,10.5,0,1,1.2);
+bank(-97,44.2,-88,44.2,0,-1,1.2);
+bank(-97,44.2,-97,CE,-1,0,SW);bank(XW,10.5,XW,CE,1,0,SW);bank(XW,CE,-97,CE,0,-1,SW);
 window.CH=(x,z)=>{let d=-1;
 if(x>XW&&x<-93&&z<-3.3&&z>-CE)d=Math.min(x-XW,-93-x,-3.3-z,z+CE);
-else if(x>XW&&x<-97&&z>10.5&&z<CE)d=Math.min(x-XW,-97-x,z-10.5,CE-z);
+else if(x>XW&&x<-88&&z>10.5&&z<CE){const e=(z<44.2)?-88-x:-97-x;if(e>0)d=Math.min(x-XW,e,z-10.5,CE-z)}
 if(d<0)return null;const v=Math.min(1,d/SW);return .05-(.05-BD)*Math.pow(v,.85)+mn(x,z)*.5*Math.sin(PI*v)};
 [zN-.3,zS+.3].forEach(zz=>mesh(new THREE.BoxGeometry(len,.45,.4),0xb4552f,(x0+x1)/2,-.1,zz));
-SOL.push([x0,x1,zN-.25,zN+.25],[x0,-97,zS-.25,zS+.25],[-97,-87.9,8.55,13],[-93,-84.2,-5.5,-1.35]);
+SOL.push([x0,x1,zN-.25,zN+.25],[x0,-97,zS-.25,zS+.25],[-93,-84.2,-5.5,-1.35]);
 [[-3.3,-1.3,-95,-2.2],[8.5,10.5,-88,9.55]].forEach((q,qi)=>{const bx0=x0,bx1=q[2],L=bx1-bx0,dz=q[1]-q[0],zc2=(q[0]+q[1])/2,out=qi?1:-1;
 mesh(new THREE.BoxGeometry(L,.22,dz),TX(grassT,L/3,1),(bx0+bx1)/2,.11,zc2,false);
 for(let x=bx0+3;x<bx1-1;x+=4.2+rnd()*1.2){const r=.8+rnd()*.4;blob(x,.22+r*.72,zc2-out*.25,r*1.15,r*.85,r*1.1,rnd()<.3?crotonT:canopyT,2)}});
@@ -638,6 +644,19 @@ for(let i=0;i<bays;i++){if(gap&&i===bays-1)continue;const xm=x0+(i+.5)*bl;mesh(n
 for(const s of[-1,1]){const L=Math.hypot(bl,.5);o.position.set(xm,.6,z);o.rotation.set(0,0,s*Math.atan2(.5,bl));o.scale.set(L,1,1);o.updateMatrix();dg.setMatrixAt(c++,o.matrix)}}
 dg.count=c;add(dg)}
 rail(zN);rail(zS,true);
+// white wall along the yellow mud, after the bridge
+function wwall(x,z0,z1){const L=z1-z0,cz=(z0+z1)/2;
+ mesh(new THREE.BoxGeometry(.5,1.2-BD+.1,L),0xf6f4ee,x,(1.2+BD)/2,cz);
+ mesh(new THREE.BoxGeometry(.7,.18,L+.2),0xd9d4c4,x,1.29,cz);
+ SOL.push([x-.3,x+.3,z0,z1])}
+wwall(-96.8,78,95);
+// blue flat tin fence, vertical sheets
+function tin(xa,za,xb,zb,h=2.4){
+ const dx=xb-xa,dz=zb-za,len=Math.hypot(dx,dz),n=Math.round(len/.36),ang=-Math.atan2(dz,dx);
+ for(let i=0;i<n;i++){const u=(i+.5)/n,m=mesh(new THREE.BoxGeometry(.35,h,.04),i%2?0x1f6ec7:0x2a7ad6,xa+dx*u,h/2,za+dz*u);m.rotation.y=ang}
+ [.3,h-.3].forEach(y=>{const r=mesh(new THREE.BoxGeometry(len,.08,.08),0x1a4f8f,(xa+xb)/2,y,(za+zb)/2,false);r.rotation.y=ang});
+ SOL.push([Math.min(xa,xb)-.2,Math.max(xa,xb)+.2,Math.min(za,zb)-.2,Math.max(za,zb)+.2])}
+tin(-96.8,95,-96.8,133);
 const GZ=13.7,GXc=-83.625,gmat=new THREE.MeshStandardMaterial({color:0x2f3a44,roughness:.5,metalness:.5});
 
 function leaf(px,dir){const g=new THREE.Group(),w=1.075;g.position.set(px,0,GZ);
@@ -648,25 +667,53 @@ add(g);return g}
 mesh(new THREE.BoxGeometry(9,2.3,3.6),0xe9e4d6,-87.5,1.15,-3.4);mesh(new THREE.BoxGeometry(9.4,.2,4),0xcfc9b8,-87.5,2.4,-3.4);
 mesh(new THREE.BoxGeometry(1.4,.9,.1),0x2f3a44,-87.5,1.4,-1.57,false);
 const bluT=CT(128,128,(g,w,h)=>{g.fillStyle='#a9c0d6';g.fillRect(0,0,w,h);g.fillStyle='#e3ebf2';g.fillRect(0,0,w,6);g.fillRect(0,60,w,6);for(let f=0;f<2;f++)for(let i=0;i<4;i++){g.fillStyle='#2f3a44';g.fillRect(10+i*30,14+f*60,20,34);g.fillStyle='#8aa0b4';for(let k=0;k<5;k++)g.fillRect(10+i*30,18+f*60+k*6,20,2)}});
-{const HH=4*TW,hx0=-95.55,hx1=-87.8,hz0=19.5,hz1=44.2,t=.3,bz=(hz0+hz1)/2,WC=0x87ceeb,pl=M(0x8f9aa5),cs=M(0x87ceeb),ce=M(0x87ceeb);
+{const HH=4*TW,hx0=-95.55,hx1=-87.8,hz0=13.3,hz1=44.2,t=.3,bz=(hz0+hz1)/2,WC=0x87ceeb,pl=M(0x8f9aa5),cs=M(0x87ceeb),ce=M(0x87ceeb);
 const gl=new THREE.MeshStandardMaterial({color:0x9fc4d8,roughness:.1,metalness:.3,transparent:true,opacity:.22,depthWrite:false});
 const bx=(xa,xb,y0,y1,za,zb,c)=>mesh(new THREE.BoxGeometry(xb-xa,y1-y0,zb-za),c,(xa+xb)/2,(y0+y1)/2,(za+zb)/2);
 
-{const xa=-97,xb=-82.3,zf=8.9,BK=0x15171a,TR=0x2b2f35,dc=-86,dw=2.2,dh=3.6;
+{const xa=-91.2,xb=-82.3,zf=8.9,BK=0x87ceeb,TR=0xf4f1e8,dc=-86,dw=2.2,dh=3.6;
 // front wall (north) with a door gap
 const zx=zf,ex=-87.9; // whole front (windows + door) is flush at the path edge
-{let a=xa;[-93.2,-89.2].forEach(c=>{bx(a,c-.5,0,HH,zx,zx+t,BK);bx(c-.5,c+.5,0,1.3,zx,zx+t,BK);bx(c-.5,c+.5,3.7,HH,zx,zx+t,BK);a=c+.5});bx(a,ex,0,HH,zx,zx+t,BK)}
+{let a=xa;[-89.4].forEach(c=>{bx(a,c-.5,0,HH,zx,zx+t,BK);bx(c-.5,c+.5,0,1.3,zx,zx+t,BK);bx(c-.5,c+.5,3.7,HH,zx,zx+t,BK);a=c+.5});bx(a,ex,0,HH,zx,zx+t,BK)}
 
 bx(ex,dc-dw/2,0,HH,zf,zf+t,BK);bx(dc+dw/2,xb,0,HH,zf,zf+t,BK);bx(dc-dw/2,dc+dw/2,dh,HH,zf,zf+t,BK);
 bx(dc-dw/2-.1,dc+dw/2+.1,dh,dh+.15,zf-.1,zf+t,TR);
 SOL.push([xa,ex,zx,zx+t],[ex,dc-dw/2,zf,zf+t],[dc+dw/2,xb,zf,zf+t]);
 
 // west wall of the north strip, east wall (full length), back wall
-bx(xa,xa+t,0,HH,zx,hz0,BK);SOL.push([xa,xa+t,zx,hz0]);
+// ===== canal-side walls with grilled windows =====
+{const grM=new THREE.MeshStandardMaterial({color:0xcfd3d6,roughness:.35,metalness:.7});
+const WW=1.8,Y1=1.3,Y2=3.7; // window width, bottom height, top height
+// axis: wall runs along 'x' or 'z' | u0,u1: start and end | v: wall position | cs: window centres | out: outside direction
+function gwall(axis,u0,u1,v,cs,out){
+const box=(a,b,y0,y1,c0,c1,m)=>axis==='x'?bx(a,b,y0,y1,c0,c1,m):bx(c0,c1,y0,y1,a,b,m);
+let a=u0;
+cs.forEach(c=>{const L_=c-WW/2,R_=c+WW/2;
+box(a,L_,0,HH,v,v+t,BK);box(L_,R_,0,Y1,v,v+t,BK);box(L_,R_,Y2,HH,v,v+t,BK);a=R_;
+// glass
+box(L_,R_,Y1,Y2,v+t/2-.03,v+t/2+.03,gl);
+const face=out>0?v+t:v,f=face+out*.07;
+// white frame
+[[L_-.1,L_,Y1,Y2],[R_,R_+.1,Y1,Y2],[L_-.1,R_+.1,Y2,Y2+.1],[L_-.1,R_+.1,Y1-.1,Y1]].forEach(q=>box(q[0],q[1],q[2],q[3],face-.08,face+.08,0xf4f1e8));
+// grill: upright bars
+for(let k=1;k<7;k++){const u=L_+WW*k/7;box(u-.025,u+.025,Y1,Y2,f-.025,f+.025,grM)}
+// grill: cross bars
+[.25,.5,.75].forEach(p=>{const y=Y1+(Y2-Y1)*p;box(L_,R_,y-.025,y+.025,f-.03,f+.03,grM)});
+// sunshade above the window
+box(L_-.25,R_+.25,Y2+.2,Y2+.35,Math.min(face,face+out*.5),Math.max(face,face+out*.5),TR)});
+box(a,u1,0,HH,v,v+t,BK);
+SOL.push(axis==='x'?[u0,u1,v,v+t]:[v,v+t,u0,u1])}
+// 1) end wall right beside the canal (1 window)
+gwall('z',zx,hz0,xa,[11.1],-1);
+// 2) inner wall of the front part
+gwall('x',xa+t,hx1+t,hz0-t,[-89.35],1);
+// 3) long inner wall facing the canal (now longer, 8 windows)
+gwall('z',hz0,hz1,hx1,[16,19.7,23.4,27.1,30.8,34.5,38.2,41.9],-1);
+}
 bx(xb-t,xb,0,HH,zf,hz1,BK);SOL.push([xb-t,xb,zf,hz1]);
 bx(hx1,xb,0,HH,hz1-t,hz1,BK);SOL.push([hx1,xb,hz1-t,hz1]);
 // windows and trim on the front
-[-93.2,-89.2].forEach(wx_=>{mesh(new THREE.BoxGeometry(1,2.4,.06),gl,wx_,2.5,zx+t/2,false);bx(wx_-.55,wx_+.55,3.7,3.8,zx-.05,zx+t,TR);bx(wx_-.55,wx_+.55,1.2,1.3,zx-.05,zx+t,TR)});
+[-89.4].forEach(wx_=>{mesh(new THREE.BoxGeometry(1,2.4,.06),gl,wx_,2.5,zx+t/2,false);bx(wx_-.55,wx_+.55,3.7,3.8,zx-.05,zx+t,TR);bx(wx_-.55,wx_+.55,1.2,1.3,zx-.05,zx+t,TR)});
 bx(xa,ex,HH-.5,HH-.3,zx-.1,zx,TR);bx(ex,xb,HH-.5,HH-.3,zf-.1,zf,TR);
 // floors
 const fmA=TX(tileT,(xb-xa)/1.6,(hz0-zf)/1.6);fmA.color.setHex(0x555555);
@@ -674,18 +721,72 @@ mesh(new THREE.BoxGeometry(xb-xa,.12,hz0-zf),fmA,(xa+xb)/2,.06,(zf+hz0)/2,false)
 const fmB=TX(tileT,(xb-hx1)/1.6,(hz1-hz0)/1.6);fmB.color.setHex(0x555555);
 mesh(new THREE.BoxGeometry(xb-hx1,.12,hz1-hz0),fmB,(hx1+xb)/2,.06,(hz0+hz1)/2,false);
 // roofs (slightly taller than the grey house roof so nothing flickers)
-mesh(new THREE.BoxGeometry(xb-xa+.4,.62,hz0-zf+.4),0x0f1114,(xa+xb)/2,HH+.31,(zf+hz0)/2);
-mesh(new THREE.BoxGeometry(xb-hx1+.4,.62,hz1-hz0+.4),0x0f1114,(hx1+xb)/2+.1,HH+.31,(hz0+hz1)/2);
+mesh(new THREE.BoxGeometry(xb-xa+.4,.62,hz0-zf+.4),0x5fb4d9,(xa+xb)/2,HH+.31,(zf+hz0)/2);
+mesh(new THREE.BoxGeometry(xb-hx1+.4,.62,hz1-hz0+.4),0x5fb4d9,(hx1+xb)/2+.1,HH+.31,(hz0+hz1)/2);
 // ceiling lights
-[[-89,17],[-85,24],[-85,32],[-85,40]].forEach(p=>mesh(new THREE.BoxGeometry(.3,.06,3),lamp,p[0],HH-.05,p[1],false));
+[[-89,11.1],[-85,24],[-85,32],[-85,40]].forEach(p=>mesh(new THREE.BoxGeometry(.3,.06,3),lamp,p[0],HH-.05,p[1],false));
 {const l=new THREE.PointLight(0xfff1d6,.6,18*K,2);l.position.set(-85*K,4.5*K,30*K);scene.add(l)}
 }
-}})();// ---------- long cement road along the far bank of the canal (both directions) ----------
+}})();
+// ===== YELLOW SOIL FIELD after the bridge =====
+(()=>{
+const fx0=-96.5,fx1=-30,fz0=45.5,fz1=133; // field edges
+const soilF=CT(512,512,(g,w,h)=>{g.fillStyle='#c9a24a';g.fillRect(0,0,w,h);
+for(let i=0;i<140;i++){g.fillStyle=`hsla(${38+rnd()*10},${45+rnd()*20}%,${40+rnd()*24}%,.3)`;g.beginPath();g.ellipse(rnd()*w,rnd()*h,10+rnd()*40,6+rnd()*20,rnd()*PI,0,PI*2);g.fill()}
+speck(g,w,h,14000,['#a8842f','#dfc070','#b99440','#8f6e2c','#e8cf88'],2,.55);
+speck(g,w,h,250,['#8c8478','#d8cfb8','#7a6a52'],3,.8)});
+const soilBox=(a,b,c,d)=>mesh(new THREE.BoxGeometry(b-a,.04,d-c),TX(soilF,(b-a)/12,(d-c)/12),(a+b)/2,.06,(c+d)/2,false);
+soilBox(fx0,fx1,fz0,fz1);       // main field
+const wallS=(xa,za,xb,zb)=>{const dx=xb-xa,dz=zb-za,len=Math.hypot(dx,dz),ang=-Math.atan2(dz,dx),mx=(xa+xb)/2,mz=(za+zb)/2;
+const w=mesh(new THREE.BoxGeometry(len,2.2,.5),0xf6f4ee,mx,1.1,mz);w.rotation.y=ang;
+const c=mesh(new THREE.BoxGeometry(len+.2,.18,.7),0xd9d4c4,mx,2.29,mz);c.rotation.y=ang;
+SOL.push([Math.min(xa,xb)-.3,Math.max(xa,xb)+.3,Math.min(za,zb)-.3,Math.max(za,zb)+.3])};
+wallS(-30,45.5,-30,133);     // red top line
+wallS(-30,133,-96.8,133);    // red right line
+        // joins the full width of the bridge to the field
+// small stones on the soil
+const n=700,st=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0xb09a6a,roughness:1,flatShading:true}),n),o=new THREE.Object3D();
+for(let i=0;i<n;i++){const s=.03+rnd()*.07;o.position.set(fx0+.5+rnd()*(fx1-fx0-1),.09,fz0+.5+rnd()*(fz1-fz0-1));o.rotation.set(rnd()*PI,rnd()*PI,rnd()*PI);o.scale.set(s,s*.6,s);o.updateMatrix();st.setMatrixAt(i,o.matrix)}
+st.frustumCulled=false;st.receiveShadow=true;add(st);
+})();
+// ===== SECOND BRIDGE (yellow soil floor) =====
+(()=>{
+const xa=-125.4,xb=-96.5,zc=60,HW=10,FW=18,FL=4,TOP=.09,TH_=.5;
+// yellow soil texture
+const soil=CT(256,256,(g,w,h)=>{g.fillStyle='#c9a24a';g.fillRect(0,0,w,h);
+for(let i=0;i<70;i++){g.fillStyle=`hsla(${38+rnd()*10},${48+rnd()*20}%,${40+rnd()*24}%,.35)`;g.beginPath();g.ellipse(rnd()*w,rnd()*h,8+rnd()*24,4+rnd()*12,rnd()*PI,0,PI*2);g.fill()}
+speck(g,w,h,6000,['#a8842f','#dfc070','#b99440','#8f6e2c','#e8cf88'],2,.55);
+speck(g,w,h,150,['#8c8478','#d8cfb8','#7a6a52'],4,.85)});
+soil.repeat.set(1/8,1/8);
+// deck (wide at both ends, like your drawing)
+const pts=[[xa,zc-FW],[xa+FL,zc-HW],[xb-FL,zc-HW],[xb,zc-FW],[xb,zc+FW],[xb-FL,zc+HW],[xa+FL,zc+HW],[xa,zc+FW]];
+const sh=new THREE.Shape();pts.forEach((p,i)=>i?sh.lineTo(p[0],-p[1]):sh.moveTo(p[0],-p[1]));
+const deck=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:TH_,bevelEnabled:false}),
+[new THREE.MeshStandardMaterial({map:soil,roughness:1}),M(0xb4552f)]);
+deck.rotation.x=-PI/2;deck.position.y=TOP-TH_;deck.castShadow=true;deck.receiveShadow=true;add(deck);
+// white border walls: from above the deck down into the canal bed
+const wallM=M(0xf6f4ee),capM=M(0xd9d4c4);
+const WT=1.2,WB=BD-.6; // WT = wall top, WB = wall bottom (below the canal bed)
+function seg(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),ang=-Math.atan2(dz,dx),mx=(ax+bx)/2,mz=(az+bz)/2;
+const w=mesh(new THREE.BoxGeometry(len+.3,WT-WB,.5),wallM,mx,(WT+WB)/2,mz);w.rotation.y=ang;
+const c=mesh(new THREE.BoxGeometry(len+.4,.18,.7),capM,mx,WT+.09,mz);c.rotation.y=ang;
+const n=Math.max(1,Math.round(len/5));
+for(let i=0;i<=n;i++)mesh(new THREE.BoxGeometry(.8,WT-WB+.4,.8),wallM,ax+dx*i/n,(WT+WB+.4)/2,az+dz*i/n);
+const k=Math.ceil(len/.5);
+for(let i=0;i<=k;i++){const x=ax+dx*i/k,z=az+dz*i/k;SOL.push([x-.3,x+.3,z-.3,z+.3])}}
+[-1,1].forEach(s=>{const a=zc+s*(FW-.2),b=zc+s*(HW-.2);
+seg(xa+.2,a,xa+FL,b);seg(xa+FL,b,xb-FL,b);seg(xb-FL,b,xb-.2,a)});
+// on the bridge there is no water, so you walk or drive instead of sinking
+const onB=(x,z)=>{if(x<xa||x>xb)return false;const e=Math.min(x-xa,xb-x);
+return Math.abs(z-zc)<=(e<FL?FW-(FW-HW)*e/FL:HW)};
+const ch0=window.CH;window.CH=(x,z)=>onB(x,z)?null:ch0(x,z);
+})();
+// ---------- long cement road along the far bank of the canal (both directions) ----------
 (()=>{const cmT=CT(256,256,(g,w,h)=>{g.fillStyle='#b9b7b0';g.fillRect(0,0,w,h);speck(g,w,h,2500,['#a9a7a0','#c8c6bf','#9d9b94'],2,.5);g.strokeStyle='#8d8b84';g.lineWidth=2;g.strokeRect(0,0,w,h)});
 const xa=XW-13,xb=XW-.4,l=660;
 mesh(new THREE.BoxGeometry(xb-xa,.1,l),TX(cmT,(xb-xa)/6,l/6),(xa+xb)/2,.05,0,false);
 const kerb=(x0,x1,z0,z1)=>mesh(new THREE.BoxGeometry(x1-x0,.28,z1-z0),0xd9d4c4,(x0+x1)/2,.14,(z0+z1)/2,false);
-kerb(xa,xa+.4,-330,330);kerb(xb-.4,xb,-330,-3.3);kerb(xb-.4,xb,10.5,330);})();
+kerb(xa,xa+.4,-330,330);kerb(xb-.4,xb,-330,-3.3);kerb(xb-.4,xb,10.5,37);kerb(xb-.4,xb,73,330);})();
 // ===== YELLOW CLAY ROAD (now runs EAST-WEST, sunk below the cement road) + BIG SUNKEN PLAYGROUND (lower than the road, no trees) =====
 // levels:  cement road top ≈ +0.1   >   yellow road bed  MY = -1.2   >   playground floor GY = -3.0
 (()=>{

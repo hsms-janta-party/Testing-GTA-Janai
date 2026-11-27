@@ -1316,4 +1316,63 @@ HL.intensity=cur&&cur.lightOn?1.4:0;if(cur)HL.position.set(cur.lampW[0]*K,3.3*K,
 TL.intensity=cur&&cur.tv.on?.8:0;if(cur)TL.position.set(cur.tvLight[0]*K,cur.tvLight[1]*K,cur.tvLight[2]*K)}
 if(walk)walkStep();else upd();updFood();r.render(scene,cam)})();
 })();
+
+
+// ===== MOBILE PATCH =====
+// PASTE THIS BLOCK on its own line, directly ABOVE the line that starts with:
+//     function resize(){r.setSize(innerWidth,innerHeight);
+// (it must stay inside the big (()=>{ ... })(); script)
+{const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+if(MOB){
+// ---- optimise for phones ----
+r.setPixelRatio(Math.min(devicePixelRatio,(navigator.hardwareConcurrency||4)<=4?1:1.5));
+r.shadowMap.type=THREE.PCFShadowMap;
+sun.shadow.mapSize.set(2048,2048);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+// ---- hide extra text + old arrow pad ----
+const st=document.createElement('style');
+st.textContent='#hud,.oldpad{display:none!important}*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'+
+'.mb{position:fixed;z-index:6;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,20,24,.45);color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;font:600 12px system-ui;padding:0;cursor:pointer}.mb:active{background:rgba(255,255,255,.35)}';
+document.head.appendChild(st);pad.className='oldpad';ui.style.padding='0 140px 0 8px';
+const SA='env(safe-area-inset-';
+// ---- joystick (left) ----
+const J=document.createElement('div');J.className='mb';
+J.style.cssText+=';left:calc(26px + '+SA+'left));bottom:calc(26px + '+SA+'bottom));width:130px;height:130px;display:none;background:rgba(255,255,255,.12)';
+const kn=document.createElement('div');kn.style.cssText='position:absolute;left:37px;top:37px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none';J.appendChild(kn);
+let jp=null;
+const jset=(x,y,s)=>{keys.w=y<-.3?1:0;keys.s=y>.3?1:0;keys.a=x<-.35?1:0;keys.d=x>.35?1:0;keys.shift=s?1:0;kn.style.transform='translate('+x*37+'px,'+y*37+'px)'};
+const jmove=e=>{const b=J.getBoundingClientRect();let dx=e.clientX-(b.left+65),dy=e.clientY-(b.top+65);const l=Math.hypot(dx,dy),m=65;if(l>m){dx*=m/l;dy*=m/l}jset(dx/m,dy/m,l>m*.95)};
+J.addEventListener('pointerdown',e=>{e.preventDefault();jp=e.pointerId;J.setPointerCapture(jp);jmove(e)});
+J.addEventListener('pointermove',e=>{if(e.pointerId===jp)jmove(e)});
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>J.addEventListener(t,e=>{if(e.pointerId===jp){jp=null;jset(0,0,0)}}));
+document.body.appendChild(J);
+// ---- action buttons (right) ----
+const mkb=(txt,sz,rr,bb,on,off)=>{const b=document.createElement('button');b.className='mb';b.innerHTML=txt;
+b.style.cssText+=';width:'+sz+'px;height:'+sz+'px;right:calc('+rr+'px + '+SA+'right));bottom:calc('+bb+'px + '+SA+'bottom));display:none;font-size:20px';
+b.addEventListener('pointerdown',e=>{e.preventDefault();on()});
+if(off)['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,off));document.body.appendChild(b);return b};
+const AB=mkb('<span style="font-size:26px;line-height:1">✋</span><span style="font-size:11px">Use</span>',84,26,40,useVeh);
+const cap=AB.lastChild;
+const JB=mkb('⤒',58,38,140,()=>{keys[' ']=1},()=>{keys[' ']=0});
+const FB=mkb('🍎',54,122,86,eatFood);
+// ---- top buttons: menu, fullscreen, rotate ----
+let menuOpen=false,hinted=false,fOn=false;
+const tb2=(t,rr,f)=>{const b=mkb(t,40,rr,0,f);b.style.bottom='auto';b.style.top='calc(8px + '+SA+'top))';b.style.display='flex';return b};
+const doc=document.documentElement,rq=doc.requestFullscreen||doc.webkitRequestFullscreen,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const goFull=async()=>{try{if(rq&&!fsOn())await rq.call(doc)}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}};
+tb2('☰',12,()=>{menuOpen=!menuOpen});
+tb2('⛶',58,()=>{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else if(rq)goFull();else toast('iPhone: Share → Add to Home Screen for full screen')});
+tb2('⟳',104,async()=>{try{if(rq&&!fsOn())await rq.call(doc);await screen.orientation.lock(innerWidth<innerHeight?'landscape':'portrait')}catch(e){toast('Turn your phone sideways')}});
+wb.addEventListener('click',()=>{if(walk)goFull()});
+// ---- context caption on the action button (Open / Close / Enter / Grab ...) ----
+const cp=s=>{s=s.toLowerCase();return/^(driving|riding|sitting|sleeping)/.test(s)?'Get off':/^(inside|swimming|sliding|choose)/.test(s)?'':/driver seat/.test(s)?'Drive':/get out/.test(s)?'Get out':/close the fridge/.test(s)?'Close':/open the fridge/.test(s)?'Open':/pick up/.test(s)?'Grab':/light/.test(s)?'Light':/fan/.test(s)?'Fan':/sleep/.test(s)?'Sleep':/climb/.test(s)?'Climb':/ride/.test(s)?'Ride':/sit/.test(s)?'Sit':/enter/.test(s)?'Enter':''};
+let lt='';
+new MutationObserver(()=>{const t=hud.textContent;if(t===lt)return;lt=t;const p=t.split('  |  '),f=p[0],isP=p.length>1||!/^(Mission|All missions|Drag)/.test(f),c=isP?cp(f):'';
+cap.textContent=c||'Use';AB.style.opacity=c?1:.5;AB.style.background=c?'rgba(255,160,0,.75)':'';fOn=isP&&/Press F/.test(f)}).observe(hud,{childList:true,characterData:true,subtree:true});
+// ---- show/hide UI ----
+const tp=[...document.body.children].find(e=>e.style&&e.style.width==='218px');
+setInterval(()=>{const w=walk;J.style.display=w?'block':'none';AB.style.display=w?'flex':'none';JB.style.display=w?'flex':'none';FB.style.display=w&&fOn?'flex':'none';
+ui.style.display=menuOpen||!w?'flex':'none';if(tp)tp.style.display=menuOpen?'flex':'none';
+if(w&&innerHeight>innerWidth&&!hinted){hinted=true;toast('Rotate your phone sideways for a better view')}},250);
+}}
+// ===== END MOBILE PATCH =====
 </script></body></html>

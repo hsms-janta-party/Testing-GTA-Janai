@@ -12,6 +12,8 @@ canvas{display:block;touch-action:none;cursor:grab}
 .ui{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:0;right:0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
 button{background:rgba(255,255,255,.88);color:#1a1a1a;border:1px solid #8884;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
 #hud{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.55);color:#fff;padding:8px 12px;border-radius:8px;font-size:13px;max-width:60%}
+body.touchwalk #ui,body.touchwalk #tp{display:none}
+body.touchwalk #hud{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px));font-size:12px;max-width:65%}
 </style></head><body>
 <div class="ui" id="ui"></div>
 <div id="hud">Drag = orbit · scroll or pinch = zoom · right-drag = pan</div>
@@ -1054,7 +1056,7 @@ const fm=new THREE.PointsMaterial({size:2.4,map:glowT,color:0xd6ff6a,transparent
 const fpt=new THREE.Points(fg,fm);fpt.frustumCulled=false;W.add(fpt);
 // controls
 let GTM=7,TS=1,paused=false,last=performance.now(),lastKey='',lastClk=0,sdir=1;
-const P=document.createElement('div');P.style.cssText='position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.55);color:#fff;padding:8px 10px;border-radius:10px;font-size:12px;display:flex;flex-direction:column;gap:6px;width:218px;z-index:4';
+const P=document.createElement('div');P.id='tp';P.style.cssText='position:fixed;right:12px;bottom:calc(76px+ env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.55);color:#fff;padding:8px 10px;border-radius:10px;font-size:12px;display:flex;flex-direction:column;gap:6px;width:218px;z-index:4';
 const clk=document.createElement('div');clk.style.cssText='font-size:15px;font-weight:600';P.appendChild(clk);
 const sl=document.createElement('input');sl.type='range';sl.min=0;sl.max=24;sl.step=.05;sl.oninput=()=>{GTM=+sl.value};P.appendChild(sl);
 const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:4px';P.appendChild(row);
@@ -1133,12 +1135,37 @@ return true};
 const MS=[{t:'Walk through the main gate',p:[gx+6,gz],r:4},{t:'Walk to the park banyan',p:[4.2,.5],r:2},{t:'Play at the park slides',p:[-14,-1],r:3},{t:'Press E at the bus door to enter',p:[-36.1,14],r:1.5},{t:'Reach the pool',p:[X(496),Z(150)],r:4},{t:'Reach the school porch',p:[DX,AZ1+4],r:3},{t:'Enter the school',p:[DX,AZ1-2],r:2},{t:'Find Classroom 3',p:[AX0+RW*2.5,AZ0+4],r:3},{t:'Walk to the playground',p:[X(1438),Z(295)],r:5}];
 let mi=0;const mk=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,30,16,1,true),new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,fog:false}));mk.position.y=15*K;mk.scale.setScalar(K);mk.visible=false;scene.add(mk);
 const wb=btn('Walk around',()=>{walk?stopWalk():startWalk()});
-const pad=document.createElement('div');pad.style.cssText='position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:none;gap:6px;touch-action:none';
-[['⇧','S'],['⤒','J'],['◀','l'],['▲','f'],['▼','b'],['▶','r']].forEach(a=>{const b=document.createElement('button');b.textContent=a[0];b.style.cssText+=';width:46px;height:46px;border-radius:12px;font-size:18px;touch-action:none;user-select:none';
-const on=e=>{e.preventDefault();keys['pad'+a[1]]=1},off=()=>{keys['pad'+a[1]]=0};
-b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,off));pad.appendChild(b)});
-{const eb=document.createElement('button');eb.textContent='E';eb.style.cssText+=';width:46px;height:46px;border-radius:12px;font-size:18px;touch-action:none';eb.addEventListener('pointerdown',e=>{e.preventDefault();useVeh()});pad.appendChild(eb)}
+const COARSE=matchMedia('(pointer:coarse)').matches;
+const pad=document.createElement('div');
+pad.style.cssText='position:fixed;inset:0;display:none;pointer-events:none;z-index:5;touch-action:none;user-select:none;-webkit-user-select:none';
+window.LX=0;window.LY=0;
+function stick(side,onMove){
+ const base=document.createElement('div'),knob=document.createElement('div');
+ base.style.cssText='position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));'+side+':28px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.4);pointer-events:auto;touch-action:none';
+ knob.style.cssText='position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.65);pointer-events:none';
+ base.appendChild(knob);pad.appendChild(base);let id=null;
+ const set=e=>{const r=base.getBoundingClientRect();let dx=(e.clientX-r.left-65)/65,dy=(e.clientY-r.top-65)/65;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+  knob.style.transform='translate('+dx*45+'px,'+dy*45+'px)';onMove(dx,dy)};
+ base.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;base.setPointerCapture(id);set(e)});
+ base.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
+ const end=e=>{if(e.pointerId!==id)return;id=null;knob.style.transform='';onMove(0,0)};
+ base.addEventListener('pointerup',end);base.addEventListener('pointercancel',end)}
+// left stick = walk / drive (edge = run / boost)
+stick('left',(dx,dy)=>{keys.w=dy<-.3;keys.s=dy>.3;keys.a=dx<-.3;keys.d=dx>.3;keys.padS=Math.hypot(dx,dy)>.92});
+// right stick = look
+stick('right',(dx,dy)=>{window.LX=Math.abs(dx)>.15?dx:0;window.LY=Math.abs(dy)>.15?dy:0});
+function pbtn(t,r,b,down,up){const x=document.createElement('button');x.textContent=t;
+ x.style.cssText='position:absolute;right:'+r+'px;bottom:calc('+b+'px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;font-size:13px;font-weight:600;pointer-events:auto;touch-action:none;user-select:none';
+ x.addEventListener('pointerdown',e=>{e.preventDefault();down()});
+ if(up)['pointerup','pointerleave','pointercancel'].forEach(n=>x.addEventListener(n,up));pad.appendChild(x)}
+pbtn('JUMP',28,175,()=>{keys.padJ=1},()=>{keys.padJ=0});
+pbtn('USE',96,175,()=>useVeh());
+pbtn('EAT',164,175,()=>eatFood());
+{const x=document.createElement('button');x.textContent='✕ Exit';x.style.cssText+=';position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;pointer-events:auto';x.addEventListener('pointerdown',e=>{e.preventDefault();stopWalk()});pad.appendChild(x)}
 document.body.appendChild(pad);
+function goFull(){if(!COARSE)return;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+ if(f&&!document.fullscreenElement)Promise.resolve(f.call(d)).catch(()=>{});
+ try{Promise.resolve(screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
 const ch=document.createElement('div');ch.style.cssText='position:fixed;left:50%;top:40%;transform:translateX(-50%);display:none;gap:10px;z-index:5';
 [['1 · Yellow slide',1],['2 · Stair ramp',-1]].forEach(a=>{const b=document.createElement('button');b.textContent=a[0];b.style.cssText+=';font-size:16px;padding:12px 18px';b.addEventListener('pointerdown',e=>{e.preventDefault();slideGo(a[1])});ch.appendChild(b)});document.body.appendChild(ch);
 function slideGo(d){if(act&&act.k==='slide'&&act.st==='choose'){act.d=d;act.st='enter';act.t=0;yaw=d*PI/2;pitch=0}}
@@ -1189,8 +1216,10 @@ let b=null,bd=3.5;VEHS.forEach(v=>{const o=toW(v,v.out),d=Math.hypot(wx-o[0],wz-
 const na=nearAct();if(na&&(!b||na.d<bd)){startAct(na);return}
 if(b){const p=toW(b,b.in);inV=b;wx=p[0];wz=p[1];yaw=b.th+b.inBase;pitch=0}}
 function startWalk(){walk=true;inV=null;drv=null;auto=false;goal=null;ab.textContent='Auto-rotate: off';wx=-122;wz=3.6;yaw=PI/2;pitch=0;jy=0;jv=0;cam.near=.1*PS;cam.fov=62;cam.updateProjectionMatrix();
-wb.textContent='Exit walk';pad.style.display='flex';lastT=performance.now()}
-function stopWalk(){if(!walk)return;walk=false;act=null;ch.style.display='none';if(drv)cock(drv,true);inV=null;drv=null;mk.visible=false;cam.near=3;cam.fov=50;cam.updateProjectionMatrix();wb.textContent='Walk around';pad.style.display='none';hud.textContent=HUD0}
+wb.textContent='Exit walk';lastT=performance.now();
+if(COARSE){pad.style.display='block';document.body.classList.add('touchwalk');goFull()}}
+function stopWalk(){if(!walk)return;walk=false;act=null;ch.style.display='none';if(drv)cock(drv,true);inV=null;drv=null;mk.visible=false;cam.near=3;cam.fov=50;cam.updateProjectionMatrix();wb.textContent='Walk around';pad.style.display='none';document.body.classList.remove('touchwalk');keys.w=keys.s=keys.a=keys.d=keys.padS=keys.padJ=0;window.LX=0;window.LY=0;
+if(document.fullscreenElement)document.exitFullscreen();hud.textContent=HUD0}
 function hudUpd(){const m=MS[mi];if(m){const d=Math.hypot(wx-m.p[0],wz-m.p[1]);mk.visible=true;mk.position.x=m.p[0]*K;mk.position.z=m.p[1]*K;hud.textContent='Mission '+(mi+1)+'/'+MS.length+': '+m.t+' ('+Math.round(d*K)+' m)';if(d<m.r)mi++}
 else{mk.visible=false;hud.textContent='All missions complete — add yours in MS[]'}
 let pr='';
@@ -1231,6 +1260,7 @@ const ey=v.eyeY+(v.y+shake)*K,fw=Math.cos(yaw-v.th-PI/2),lp=pitch+v.pt*.8*fw;
 cam.position.set(wx*K,ey,wz*K);
 cam.lookAt(wx*K+Math.sin(yaw)*Math.cos(lp),ey+Math.sin(lp),wz*K+Math.cos(yaw)*Math.cos(lp))}
 function walkStep(){const now=performance.now(),dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+yaw-=window.LX*2.2*dt;pitch=Math.max(-1.2,Math.min(1.2,pitch-window.LY*1.6*dt));
 if(drv){drive(dt);hudUpd();return}
 if(act){actStep(dt);hudUpd();return}
 let mv=0;
@@ -1283,7 +1313,7 @@ function updFood(){if(!eating)return;const e=eating;e.t+=.016;const u=e.t/2.8;
  e.m.position.copy(cam.position).addScaledVector(fw,d).addScaledVector(rt,.25).addScaledVector(cam.up,-.55+.2*bite);
  e.m.rotation.y+=.03;e.m.scale.setScalar(.9*(1-.2*Math.floor(u*4)))}
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&!e.repeat)eatFood()});
-{const fb=document.createElement('button');fb.textContent='F';fb.style.cssText+=';width:46px;height:46px;border-radius:12px;font-size:18px;touch-action:none';fb.addEventListener('pointerdown',e=>{e.preventDefault();eatFood()});pad.appendChild(fb)}
+
 function resize(){r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 (function loop(){requestAnimationFrame(loop);waterU.t.value=performance.now()/1000;window.TU&&TU();if(auto&&P2.size===0&&!goal)th+=.0035;
@@ -1318,61 +1348,5 @@ if(walk)walkStep();else upd();updFood();r.render(scene,cam)})();
 })();
 
 
-// ===== MOBILE PATCH =====
-// PASTE THIS BLOCK on its own line, directly ABOVE the line that starts with:
-//     function resize(){r.setSize(innerWidth,innerHeight);
-// (it must stay inside the big (()=>{ ... })(); script)
-{const MOB=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
-if(MOB){
-// ---- optimise for phones ----
-r.setPixelRatio(Math.min(devicePixelRatio,(navigator.hardwareConcurrency||4)<=4?1:1.5));
-r.shadowMap.type=THREE.PCFShadowMap;
-sun.shadow.mapSize.set(2048,2048);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
-// ---- hide extra text + old arrow pad ----
-const st=document.createElement('style');
-st.textContent='#hud,.oldpad{display:none!important}*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'+
-'.mb{position:fixed;z-index:6;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(20,20,24,.45);color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;font:600 12px system-ui;padding:0;cursor:pointer}.mb:active{background:rgba(255,255,255,.35)}';
-document.head.appendChild(st);pad.className='oldpad';ui.style.padding='0 140px 0 8px';
-const SA='env(safe-area-inset-';
-// ---- joystick (left) ----
-const J=document.createElement('div');J.className='mb';
-J.style.cssText+=';left:calc(26px + '+SA+'left));bottom:calc(26px + '+SA+'bottom));width:130px;height:130px;display:none;background:rgba(255,255,255,.12)';
-const kn=document.createElement('div');kn.style.cssText='position:absolute;left:37px;top:37px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none';J.appendChild(kn);
-let jp=null;
-const jset=(x,y,s)=>{keys.w=y<-.3?1:0;keys.s=y>.3?1:0;keys.a=x<-.35?1:0;keys.d=x>.35?1:0;keys.shift=s?1:0;kn.style.transform='translate('+x*37+'px,'+y*37+'px)'};
-const jmove=e=>{const b=J.getBoundingClientRect();let dx=e.clientX-(b.left+65),dy=e.clientY-(b.top+65);const l=Math.hypot(dx,dy),m=65;if(l>m){dx*=m/l;dy*=m/l}jset(dx/m,dy/m,l>m*.95)};
-J.addEventListener('pointerdown',e=>{e.preventDefault();jp=e.pointerId;J.setPointerCapture(jp);jmove(e)});
-J.addEventListener('pointermove',e=>{if(e.pointerId===jp)jmove(e)});
-['pointerup','pointercancel','lostpointercapture'].forEach(t=>J.addEventListener(t,e=>{if(e.pointerId===jp){jp=null;jset(0,0,0)}}));
-document.body.appendChild(J);
-// ---- action buttons (right) ----
-const mkb=(txt,sz,rr,bb,on,off)=>{const b=document.createElement('button');b.className='mb';b.innerHTML=txt;
-b.style.cssText+=';width:'+sz+'px;height:'+sz+'px;right:calc('+rr+'px + '+SA+'right));bottom:calc('+bb+'px + '+SA+'bottom));display:none;font-size:20px';
-b.addEventListener('pointerdown',e=>{e.preventDefault();on()});
-if(off)['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,off));document.body.appendChild(b);return b};
-const AB=mkb('<span style="font-size:26px;line-height:1">✋</span><span style="font-size:11px">Use</span>',84,26,40,useVeh);
-const cap=AB.lastChild;
-const JB=mkb('⤒',58,38,140,()=>{keys[' ']=1},()=>{keys[' ']=0});
-const FB=mkb('🍎',54,122,86,eatFood);
-// ---- top buttons: menu, fullscreen, rotate ----
-let menuOpen=false,hinted=false,fOn=false;
-const tb2=(t,rr,f)=>{const b=mkb(t,40,rr,0,f);b.style.bottom='auto';b.style.top='calc(8px + '+SA+'top))';b.style.display='flex';return b};
-const doc=document.documentElement,rq=doc.requestFullscreen||doc.webkitRequestFullscreen,fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
-const goFull=async()=>{try{if(rq&&!fsOn())await rq.call(doc)}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}};
-tb2('☰',12,()=>{menuOpen=!menuOpen});
-tb2('⛶',58,()=>{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else if(rq)goFull();else toast('iPhone: Share → Add to Home Screen for full screen')});
-tb2('⟳',104,async()=>{try{if(rq&&!fsOn())await rq.call(doc);await screen.orientation.lock(innerWidth<innerHeight?'landscape':'portrait')}catch(e){toast('Turn your phone sideways')}});
-wb.addEventListener('click',()=>{if(walk)goFull()});
-// ---- context caption on the action button (Open / Close / Enter / Grab ...) ----
-const cp=s=>{s=s.toLowerCase();return/^(driving|riding|sitting|sleeping)/.test(s)?'Get off':/^(inside|swimming|sliding|choose)/.test(s)?'':/driver seat/.test(s)?'Drive':/get out/.test(s)?'Get out':/close the fridge/.test(s)?'Close':/open the fridge/.test(s)?'Open':/pick up/.test(s)?'Grab':/light/.test(s)?'Light':/fan/.test(s)?'Fan':/sleep/.test(s)?'Sleep':/climb/.test(s)?'Climb':/ride/.test(s)?'Ride':/sit/.test(s)?'Sit':/enter/.test(s)?'Enter':''};
-let lt='';
-new MutationObserver(()=>{const t=hud.textContent;if(t===lt)return;lt=t;const p=t.split('  |  '),f=p[0],isP=p.length>1||!/^(Mission|All missions|Drag)/.test(f),c=isP?cp(f):'';
-cap.textContent=c||'Use';AB.style.opacity=c?1:.5;AB.style.background=c?'rgba(255,160,0,.75)':'';fOn=isP&&/Press F/.test(f)}).observe(hud,{childList:true,characterData:true,subtree:true});
-// ---- show/hide UI ----
-const tp=[...document.body.children].find(e=>e.style&&e.style.width==='218px');
-setInterval(()=>{const w=walk;J.style.display=w?'block':'none';AB.style.display=w?'flex':'none';JB.style.display=w?'flex':'none';FB.style.display=w&&fOn?'flex':'none';
-ui.style.display=menuOpen||!w?'flex':'none';if(tp)tp.style.display=menuOpen?'flex':'none';
-if(w&&innerHeight>innerWidth&&!hinted){hinted=true;toast('Rotate your phone sideways for a better view')}},250);
-}}
-// ===== END MOBILE PATCH =====
+
 </script></body></html>
